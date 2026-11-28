@@ -1,0 +1,62 @@
+name: Laboratorios Pthreads, Pipes e Hierarquia
+on:
+  push:
+    paths:
+      - ".github/workflows/laboratorios-comp-par.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ferramentas
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet pillow
+      - name: Publicar fontes em C e scripts no repositorio
+        run: |
+          cd comp-par-laboratorios
+          base64 -d fontes.tar.xz.b64 | tar xJf -
+          cd ..
+          git add comp-par-laboratorios
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publicar códigos C e scripts dos laboratórios"
+            git push
+          fi
+      - name: Compilar e executar todos os exercicios
+        run: |
+          cd comp-par-laboratorios
+          ../.venv/bin/python executar_testes_github.py
+      - name: Medir cache real com Cachegrind
+        continue-on-error: true
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq valgrind
+          cd comp-par-laboratorios
+          mkdir -p logs_github
+          echo "Ferramenta:" > logs_github/cachegrind_perfil.txt
+          valgrind --version >> logs_github/cachegrind_perfil.txt
+          for variant in padrao bloco; do
+            cmd="./03_Lab_Hierarquia_Cache/matmul_${variant}_O3"
+            if [ "$variant" = "bloco" ]; then
+              timeout 180 valgrind --tool=cachegrind --cachegrind-out-file=logs_github/cachegrind_bloco.out "$cmd" 512 64 2>> logs_github/cachegrind_perfil.txt
+            else
+              timeout 180 valgrind --tool=cachegrind --cachegrind-out-file=logs_github/cachegrind_padrao.out "$cmd" 512 2>> logs_github/cachegrind_perfil.txt
+            fi
+          done
+          cat logs_github/cachegrind_perfil.txt
+      - name: Disponibilizar prints e resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-prints-computacao-paralela
+          path: |
+            comp-par-laboratorios/logs_github/
+            comp-par-laboratorios/prints_github/
+            comp-par-laboratorios/dados_github.csv
+          retention-days: 30
+          if-no-files-found: warn
