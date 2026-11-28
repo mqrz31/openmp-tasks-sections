@@ -1,0 +1,44 @@
+name: Profiling de Cache - Laboratorios CompPar
+on:
+  push:
+    paths:
+      - ".github/workflows/comp-par-cachegrind.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Valgrind
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y valgrind
+      - name: Compilar matrizes
+        run: make -C comp-par-laboratorios/03_Lab_Hierarquia_Cache
+      - name: Executar perfil de caches para N=512
+        shell: bash
+        run: |
+          cd comp-par-laboratorios
+          mkdir -p perfis
+          valgrind --version | tee perfis/versao.txt
+          for opt in O0 O3; do
+            for modo in padrao bloco; do
+              cmd="./03_Lab_Hierarquia_Cache/matmul_${modo}_${opt}"
+              echo "INICIO ${modo} ${opt}"
+              if [ "$modo" = "bloco" ]; then
+                timeout 180 valgrind --tool=cachegrind --cache-sim=yes --cachegrind-out-file="perfis/cg_${modo}_${opt}.out" "$cmd" 512 64 > "perfis/${modo}_${opt}.txt" 2>&1
+              else
+                timeout 180 valgrind --tool=cachegrind --cache-sim=yes --cachegrind-out-file="perfis/cg_${modo}_${opt}.out" "$cmd" 512 > "perfis/${modo}_${opt}.txt" 2>&1
+              fi
+              grep -E "(D1  misses|D1  miss rate|LLd misses|LLd miss rate|D   refs)" "perfis/${modo}_${opt}.txt" || true
+            done
+          done
+      - name: Disponibilizar perfis reais
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perfis-cachegrind-reais
+          path: comp-par-laboratorios/perfis/
+          retention-days: 30
+          if-no-files-found: warn
