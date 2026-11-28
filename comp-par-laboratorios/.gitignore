@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+logs_github/
+prints_github/
+dados_github.csv
+01_Pipes_e_Memoria/pipes_palindromo
+01_Pipes_e_Memoria/memoria_palindromo
+01_Pipes_e_Memoria/memoria_inverter
+02_Lab_Pthreads/contacorrente_*
+!02_Lab_Pthreads/contacorrente_*.c
+02_Lab_Pthreads/primos
+02_Lab_Pthreads/monte_carlo_pi
+02_Lab_Pthreads/soma_vetores
+03_Lab_Hierarquia_Cache/*_O0
+03_Lab_Hierarquia_Cache/*_O3
