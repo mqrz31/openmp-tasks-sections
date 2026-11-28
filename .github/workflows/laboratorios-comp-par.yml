@@ -19,7 +19,9 @@ jobs:
       - name: Publicar fontes em C e scripts no repositorio
         run: |
           cd comp-par-laboratorios
-          base64 -d fontes.tar.xz.b64 | tar xJf -
+          if [ ! -f executar_testes_github.py ]; then
+            base64 -d fontes.tar.xz.b64 | tar xJf -
+          fi
           cd ..
           git add comp-par-laboratorios
           if ! git diff --cached --quiet; then
