@@ -19,7 +19,7 @@ def run(chave, cmd, categoria, threads=1, repeticao=1, entrada=None, timeout=110
         if categoria=='varredura':
             ok=ok and ('Pares=' in output)
         if categoria=='matmul':
-            ok=ok and ('Validacao=OK' in output)
+            ok=ok and ('Validacao=CORRETO' in output)
         if categoria=='menu':
             ok=ok and ('CORRETO' in output if 'soma_vetores' in chave else True)
     except subprocess.TimeoutExpired:
